@@ -31,31 +31,10 @@ export default function LoginPage({ setUser }) {
     }
   };
 
-  const fillTestUser = (userType) => {
-    switch (userType) {
-      case 'test':
-        setUsername('testuser1');
-        setPassword('password123');
-        break;
-      case 'broke':
-        setUsername('broke_user');
-        setPassword('password123');
-        break;
-      case 'experienced':
-        setUsername('experienced');
-        setPassword('password123');
-        break;
-    }
-  };
-
   return (
     <div className="login-page">
       <div className="login-container">
         <h1>Welcome to Guess a Sentence</h1>
-        <p className="game-description">
-          Guess the hidden sentence by revealing letters one by one. 
-          Each letter costs coins based on its frequency in English!
-        </p>
 
         <form onSubmit={handleSubmit} className="login-form">
           <div className="form-group">
@@ -88,33 +67,6 @@ export default function LoginPage({ setUser }) {
             {loading ? 'Logging in...' : 'Login'}
           </button>
         </form>
-
-        <div className="test-users">
-          <h3>Test Users:</h3>
-          <div className="test-user-buttons">
-            <button 
-              onClick={() => fillTestUser('test')} 
-              className="test-user-btn"
-              disabled={loading}
-            >
-              testuser1 (100 coins)
-            </button>
-            <button 
-              onClick={() => fillTestUser('broke')} 
-              className="test-user-btn"
-              disabled={loading}
-            >
-              broke_user (0 coins)
-            </button>
-            <button 
-              onClick={() => fillTestUser('experienced')} 
-              className="test-user-btn"
-              disabled={loading}
-            >
-              experienced (played games)
-            </button>
-          </div>
-        </div>
       </div>
     </div>
   );

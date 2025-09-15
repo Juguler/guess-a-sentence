@@ -148,7 +148,6 @@
 
 ## User Credentials
 
-The following test users are automatically created on server startup:
 
 - **Username**: `testuser`, **Password**: `password` (user with no match record)
 - **Username**: `pro_user`, **Password**: `propassword` (user with match record)
