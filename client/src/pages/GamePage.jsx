@@ -14,7 +14,6 @@ export default function GamePage({ user, setUser }) {
     if (loading) return;
     
     if (user.coins < 1) {
-      setError('You need at least 1 coin to start a new game!');
       return;
     }
 
@@ -70,7 +69,7 @@ export default function GamePage({ user, setUser }) {
       {gameResults ? (
         <div className="game-results">
           <div className="results-container">
-            <h2>{gameResults.gameWon ? '🎉 Congratulations!' : '😞 Game Over'}</h2>
+            <h2>{gameResults.gameWon ? 'Congratulations!' : 'Game Over'}</h2>
             
             <div className="results-details">
               <div className="sentence-reveal">
@@ -93,7 +92,7 @@ export default function GamePage({ user, setUser }) {
                 
                 {gameResults.timeExpired && (
                   <div className="time-penalty">
-                    <p>⏰ Time expired! Penalty: -{gameResults.coinsPenalty} coins</p>
+                    <p>Time expired! Penalty: -{gameResults.coinsPenalty} coins</p>
                   </div>
                 )}
               </div>

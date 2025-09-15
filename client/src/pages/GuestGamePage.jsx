@@ -78,7 +78,7 @@ export default function GuestGamePage() {
       {gameResults ? (
         <div className="game-results">
           <div className="results-container">
-            <h2>{gameResults.gameWon ? '🎉 Congratulations!' : '😞 Game Over'}</h2>
+            <h2>{gameResults.gameWon ? 'Congratulations!' : 'Game Over'}</h2>
             
             <div className="results-details">
               <div className="sentence-reveal">
@@ -89,7 +89,7 @@ export default function GuestGamePage() {
               <div className="results-stats guest-results">
                 {gameResults.gameWon && (
                   <div className="win-stats">
-                    <p>🎉 Great job! You solved it!</p>
+                    <p>Great job! You solved it!</p>
                   </div>
                 )}
                 
@@ -101,7 +101,7 @@ export default function GuestGamePage() {
                 
                 {gameResults.timeExpired && (
                   <div className="time-penalty">
-                    <p>⏰ Time expired! No penalty in guest mode.</p>
+                    <p>Time expired! No penalty in guest mode.</p>
                   </div>
                 )}
               </div>
