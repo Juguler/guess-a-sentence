@@ -452,7 +452,7 @@ router.post('/:id/timeout', requireAuth, async (req, res) => {
       });
     }
     
-    // Apply time penalty (20 coins or all remaining coins)
+    // Apply time penalty
     const currentCoins = await getUserCoins(userId);
     const penalty = Math.min(20, currentCoins);
     const newCoins = Math.max(0, currentCoins - penalty);
@@ -480,7 +480,6 @@ router.post('/:id/timeout', requireAuth, async (req, res) => {
         status: 'lost',
         finalSentence: sentence.content,
         balanceChange: totalBalanceChange,
-        coinsPenalty: penalty,
         timeExpired: true
       }
     });

@@ -97,7 +97,7 @@ export default function GamePage({ user, setUser }) {
                 
                 {gameResults.timeExpired && (
                   <div className="time-penalty">
-                    <p>Time expired! Penalty: -{gameResults.coinsPenalty} coins</p>
+                    <p>Time expired! Penalty: -20 coins</p>
                   </div>
                 )}
               </div>
@@ -147,7 +147,7 @@ export default function GamePage({ user, setUser }) {
                 const response = await timeoutGame(currentGame.id);
                 
                 if (response.success && response.game) {
-                  // Update user coins from timeout penalty
+                  // Update user coins after timeout penalty
                   const updatedUser = await checkAuthStatus();
                   if (updatedUser) {
                     setUser(updatedUser);
@@ -160,7 +160,6 @@ export default function GamePage({ user, setUser }) {
                     gameWon: false,
                     finalSentence: response.game.finalSentence,
                     balanceChange: response.game.balanceChange || 0,
-                    coinsPenalty: response.game.coinsPenalty || 0,
                     reason: 'Time expired',
                     timeExpired: true
                   });
