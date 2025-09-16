@@ -9,10 +9,10 @@ export function createSessionConfig() {
     resave: false,
     saveUninitialized: false,
     cookie: {
-      secure: false, // Set to true in production with HTTPS
-      httpOnly: true, // Prevent XSS attacks
+      secure: false, // Only send cookie over HTTPS
+      httpOnly: true, // Prevent client-side JavaScript access to cookie
       maxAge: 24 * 60 * 60 * 1000, // 24 hours
-      sameSite: 'lax' // CSRF protection
+      sameSite: 'lax' // Control cookie sending on cross-site requests (CSRF protection)
     }
   });
 }

@@ -5,9 +5,9 @@ import {
   createGameState,
   processLetterGuess,
   processSentenceGuess,
-  isSentenceComplete,
-  getRandomGuestSentence
+  isSentenceComplete
 } from './gameLogic.mjs';
+import { getRandomGuestSentence } from './gameManager.mjs';
 
 const router = express.Router();
 
@@ -23,8 +23,8 @@ router.post('/start', async (req, res) => {
     // Store the sentence content in the game state for guest mode
     gameState.sentence = sentence.content;
     
-    // Set guest mode timer to 60 seconds (same as regular games)
-    gameState.timeRemaining = 60000;
+    // Set guest mode timer to 60 seconds
+    gameState.timeRemaining = 1 * 60 * 1000;
     
     // Generate unique guest game ID with timestamp
     const gameId = `guest_${dayjs().valueOf()}`;
@@ -94,7 +94,7 @@ router.get('/:id', async (req, res) => {
       });
     }
     
-    // Calculate current time remaining (client-side timer)
+    // Calculate current time remaining
     const elapsed = dayjs().valueOf() - gameState.startTime;
     const timeRemaining = Math.max(0, gameState.timeRemaining - elapsed);
     
@@ -330,6 +330,64 @@ router.post('/:id/abandon', async (req, res) => {
     res.status(500).json({
       success: false,
       message: 'Failed to abandon guest game'
+    });
+  }
+});
+
+// POST /:id/timeout - Handle guest game timeout
+router.post('/:id/timeout', async (req, res) => {
+  try {
+    const gameId = req.params.id; // Guest game IDs are strings, not integers
+    
+    // Get game state from session
+    const gameState = req.session.guestGameStates?.[gameId];
+    
+    if (!gameState) {
+      return res.status(404).json({
+        success: false,
+        message: 'Guest game not found'
+      });
+    }
+    
+    // Verify that time has actually expired
+    const elapsed = dayjs().valueOf() - gameState.startTime;
+    const timeRemaining = Math.max(0, gameState.timeRemaining - elapsed);
+    
+    if (timeRemaining > 0) {
+      return res.status(400).json({
+        success: false,
+        message: 'Game has not expired yet'
+      });
+    }
+    
+    // Mark game as timed out
+    gameState.status = 'lost';
+    gameState.endTime = dayjs().valueOf();
+    
+    // Save updated game state
+    req.session.guestGameStates[gameId] = gameState;
+    req.session.save((err) => {
+      if (err) {
+        console.error('Guest session save error:', err);
+      }
+    });
+    
+    res.json({
+      success: true,
+      game: {
+        id: gameId,
+        status: 'lost',
+        finalSentence: gameState.sentence,
+        timeExpired: true,
+        isGuest: true
+      }
+    });
+    
+  } catch (error) {
+    console.error('Timeout guest game error:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Failed to process guest game timeout'
     });
   }
 });

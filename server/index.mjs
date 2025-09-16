@@ -45,7 +45,7 @@ async function startServer() {
     const { cleanupExpiredGames } = await import('./game/gameManager.mjs');
     await cleanupExpiredGames();
     
-    // ✅ Set up periodic cleanup every 10 minutes
+    // ✅ Set up periodic cleanup every 1 minute
     setInterval(async () => {
       try {
         await cleanupExpiredGames();

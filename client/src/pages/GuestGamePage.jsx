@@ -5,7 +5,8 @@ import {
   getGuestGameState,
   guessGuestLetter,
   guessGuestSentence,
-  abandonGuestGame 
+  abandonGuestGame,
+  timeoutGuestGame 
 } from '../utils/api';
 import GameBoard from '../components/GameBoard';
 import GameTimer from '../components/GameTimer';
@@ -142,19 +143,44 @@ export default function GuestGamePage() {
           <GameTimer 
             gameId={currentGame.id}
             onTimeUp={async () => {
-              // When timer expires, get the actual sentence from server
-              const response = await getGuestGameState(currentGame.id);
-              const finalSentence = response.game?.sentence || response.game?.finalSentence || 'Could not retrieve sentence';
-              
-              // End the game with timeout result
-              handleGameEnd({
-                success: true,
-                gameComplete: true,
-                gameWon: false,
-                reason: 'Time expired',
-                finalSentence,
-                timeExpired: true
-              });
+              // Call the guest timeout endpoint to properly handle game expiry
+              const response = await timeoutGuestGame(currentGame.id);
+                
+              if (response.success && response.game) {
+                // End the game with timeout data
+                handleGameEnd({
+                  success: true,
+                  gameComplete: true,
+                   gameWon: false,
+                  finalSentence: response.game.finalSentence,
+                  reason: 'Time expired',
+                  timeExpired: true
+                });
+              } else {
+                // Timeout endpoint failed, try to get the game state to show the real sentence
+                try {
+                  const gameStateResponse = await getGuestGameState(currentGame.id);
+                  const finalSentence = gameStateResponse.game.finalSentence;
+                    handleGameEnd({
+                     success: true,
+                    gameComplete: true,
+                    gameWon: false,
+                    finalSentence,
+                    reason: 'Time expired',
+                    timeExpired: true
+                  });
+                } catch (getStateError) {
+                  console.error('Failed to get guest game state:', getStateError);
+                  handleGameEnd({
+                    success: true,
+                    gameComplete: true,
+                    gameWon: false,
+                    finalSentence: 'Could not retrieve sentence',
+                    reason: 'Time expired',
+                    timeExpired: true
+                  });
+                }
+              }     
             }}
           />
           

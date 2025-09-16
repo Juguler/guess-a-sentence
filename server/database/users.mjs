@@ -1,5 +1,6 @@
 // Seed users for testing
 import bcrypt from 'bcrypt';
+import { getDatabase } from '../db.mjs';
 
 const SALT_ROUNDS = 12;
 
@@ -51,4 +52,22 @@ export async function insertUsers(db) {
   }
   
   console.log(`Inserted ${SEED_USERS.length} test users`);
+}
+
+// Utility to get fresh user data from database
+export async function getFreshUserData(userId) {
+  return new Promise((resolve, reject) => {
+    const db = getDatabase();
+    db.get(
+      'SELECT id, username, coins FROM users WHERE id = ?',
+      [userId],
+      (err, user) => {
+        if (err) {
+          reject(err);
+        } else {
+          resolve(user);
+        }
+      }
+    );
+  });
 }

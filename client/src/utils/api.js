@@ -91,6 +91,12 @@ export async function abandonGame(gameId) {
   });
 }
 
+export async function timeoutGame(gameId) {
+  return apiRequest(`/games/${gameId}/timeout`, {
+    method: 'POST',
+  });
+}
+
 // Guest Game API calls
 export async function startGuestGame() {
   return apiRequest('/guest/start', {
@@ -118,6 +124,12 @@ export async function guessGuestSentence(gameId, sentence) {
 
 export async function abandonGuestGame(gameId) {
   return apiRequest(`/guest/${gameId}/abandon`, {
+    method: 'POST',
+  });
+}
+
+export async function timeoutGuestGame(gameId) {
+  return apiRequest(`/guest/${gameId}/timeout`, {
     method: 'POST',
   });
 }

@@ -1,6 +1,4 @@
 // Authentication middleware and utilities
-import { getDatabase } from '../db.mjs';
-
 // Middleware to check if user is authenticated
 export function requireAuth(req, res, next) {
   if (req.isAuthenticated()) {
@@ -32,22 +30,4 @@ export function requireCoins(minCoins = 1) {
     
     next();
   };
-}
-
-// Utility to get fresh user data (coins might have changed)
-export async function refreshUserData(userId) {
-  return new Promise((resolve, reject) => {
-    const db = getDatabase();
-    db.get(
-      'SELECT id, username, coins FROM users WHERE id = ?',
-      [userId],
-      (err, user) => {
-        if (err) {
-          reject(err);
-        } else {
-          resolve(user);
-        }
-      }
-    );
-  });
 }

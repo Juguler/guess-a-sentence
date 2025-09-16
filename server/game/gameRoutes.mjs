@@ -3,8 +3,6 @@ import express from 'express';
 import dayjs from 'dayjs';
 import { requireAuth, requireCoins } from '../auth/middleware.mjs';
 import { 
-  getRandomSentenceForUser, 
-  markSentenceAsSeen, 
   createGameState,
   processLetterGuess,
   processSentenceGuess,
@@ -13,6 +11,8 @@ import {
 import {
   createGame,
   getGame,
+  getRandomSentenceForUser,
+  markSentenceAsSeen,
   getSentence,
   updateGameStatus,
   updateUserCoins,
@@ -109,9 +109,7 @@ router.get('/:id', requireAuth, async (req, res) => {
           id: gameId,
           status: game.status,
           finalSentence: sentence.content,
-          balanceChange: game.balance_change,
-          coinsSpent: Math.abs(Math.min(0, game.balance_change)), // Positive value showing coins spent
-          coinsWon: Math.max(0, game.balance_change), // Positive value showing net coins won
+          balanceChange: game.balance_change, // Net change (negative = loss, positive = gain)
           endTime: game.end_time
         }
       });
@@ -127,37 +125,9 @@ router.get('/:id', requireAuth, async (req, res) => {
       });
     }
     
-    // Calculate current time remaining (client-side timer for now)
+    // Calculate current time remaining
     const elapsed = dayjs().valueOf() - gameState.startTime;
     const timeRemaining = Math.max(0, gameState.timeRemaining - elapsed);
-    
-    // If time expired, end the game
-    if (timeRemaining <= 0) {
-      gameState.status = 'lost';
-      
-      // Apply time penalty (20 coins or all remaining coins)
-      const currentCoins = await getUserCoins(userId);
-      const penalty = Math.min(20, currentCoins);
-      const newCoins = Math.max(0, currentCoins - penalty);
-      
-      // Calculate total balance change: coins spent during game + time penalty
-      const totalBalanceChange = gameState.balanceChange - penalty;
-      
-      await updateGameStatus(gameId, 'lost', totalBalanceChange);
-      await updateUserCoins(userId, newCoins);
-      
-      const sentence = await getSentence(game.sentence_id);
-      return res.json({
-        success: true,
-        game: {
-          id: gameId,
-          status: 'lost',
-          finalSentence: sentence.content,
-          timeExpired: true,
-          coinsPenalty: penalty
-        }
-      });
-    }
     
     res.json({
       success: true,
@@ -246,17 +216,13 @@ router.post('/:id/guess-letter', requireAuth, async (req, res) => {
     
     if (isComplete) {
       gameState.status = 'won';
-      const coinsWon = 100;
-      const finalCoins = newCoins + coinsWon;
+      const finalCoins = newCoins + 100;
       
-      // Calculate final balance change: coins spent (negative) + coins won (positive)
-      const finalBalanceChange = gameState.balanceChange + coinsWon;
+      // Calculate final balance change
+      const finalBalanceChange = gameState.balanceChange + 100;
       
       await updateUserCoins(userId, finalCoins);
       await updateGameStatus(gameId, 'won', finalBalanceChange);
-      
-      // Clear game state from session
-      delete req.session.gameStates[gameId];
       
       return res.json({
         success: true,
@@ -266,7 +232,7 @@ router.post('/:id/guess-letter', requireAuth, async (req, res) => {
         coins: finalCoins,
         gameComplete: true,
         gameWon: true,
-        coinsWon: coinsWon,
+        balanceChange: finalBalanceChange,
         vowelUsed: gameState.vowelUsed,
         finalSentence: sentence.content
       });
@@ -276,9 +242,6 @@ router.post('/:id/guess-letter', requireAuth, async (req, res) => {
     if (newCoins <= 0) {
       gameState.status = 'lost';
       await updateGameStatus(gameId, 'lost', gameState.balanceChange);
-      
-      // Clear game state from session
-      delete req.session.gameStates[gameId];
       
       return res.json({
         success: true,
@@ -371,25 +334,21 @@ router.post('/:id/guess-sentence', requireAuth, async (req, res) => {
     if (isCorrect) {
       // Player won!
       gameState.status = 'won';
-      const coinsWon = 100;
       const currentCoins = await getUserCoins(userId);
-      const finalCoins = currentCoins + coinsWon;
+      const finalCoins = currentCoins + 100; // Always 100 coins for winning
       
-      // Calculate final balance change: coins spent during game (negative) + coins won (positive)
-      const finalBalanceChange = gameState.balanceChange + coinsWon;
+      // Calculate final balance change
+      const finalBalanceChange = gameState.balanceChange + 100;
       
       await updateUserCoins(userId, finalCoins);
       await updateGameStatus(gameId, 'won', finalBalanceChange);
-      
-      // Clear game state from session
-      delete req.session.gameStates[gameId];
       
       return res.json({
         success: true,
         correct: true,
         gameComplete: true,
         gameWon: true,
-        coinsWon: coinsWon,
+        balanceChange: finalBalanceChange,
         coins: finalCoins,
         finalSentence: sentence.content
       });
@@ -439,11 +398,6 @@ router.post('/:id/abandon', requireAuth, async (req, res) => {
     // Get sentence to show final result
     const sentence = await getSentence(game.sentence_id);
     
-    // Clear game state from session
-    if (req.session.gameStates?.[gameId]) {
-      delete req.session.gameStates[gameId];
-    }
-    
     res.json({
       success: true,
       gameComplete: true,
@@ -457,6 +411,85 @@ router.post('/:id/abandon', requireAuth, async (req, res) => {
     res.status(500).json({
       success: false,
       message: 'Failed to abandon game'
+    });
+  }
+});
+
+// POST /:id/timeout - Handle game timeout
+router.post('/:id/timeout', requireAuth, async (req, res) => {
+  try {
+    const gameId = parseInt(req.params.id);
+    const userId = req.user.id;
+    
+    // Get game from database
+    const game = await getGame(gameId);
+    
+    if (!game || game.user_id !== userId || game.status !== 'active') {
+      return res.status(404).json({
+        success: false,
+        message: 'Game not found or not active'
+      });
+    }
+    
+    // Get game state from session
+    const gameState = req.session.gameStates?.[gameId];
+    
+    if (!gameState) {
+      return res.status(404).json({
+        success: false,
+        message: 'Game state not found'
+      });
+    }
+    
+    // Verify that time has actually expired
+    const elapsed = dayjs().valueOf() - gameState.startTime;
+    const timeRemaining = Math.max(0, gameState.timeRemaining - elapsed);
+    
+    if (timeRemaining > 0) {
+      return res.status(400).json({
+        success: false,
+        message: 'Game has not expired yet'
+      });
+    }
+    
+    // Apply time penalty (20 coins or all remaining coins)
+    const currentCoins = await getUserCoins(userId);
+    const penalty = Math.min(20, currentCoins);
+    const newCoins = Math.max(0, currentCoins - penalty);
+    
+    // Calculate total balance change: coins spent during game + time penalty
+    const totalBalanceChange = gameState.balanceChange - penalty;
+    
+    // Update game status and user coins
+    await updateGameStatus(gameId, 'lost', totalBalanceChange);
+    await updateUserCoins(userId, newCoins);
+    
+    // Get sentence to show final result
+    const sentence = await getSentence(game.sentence_id);
+    
+    // Clear game state from session
+    if (req.session.gameStates) {
+      req.session.gameStates[gameId] = null;
+    }
+    req.session.save();
+    
+    res.json({
+      success: true,
+      game: {
+        id: gameId,
+        status: 'lost',
+        finalSentence: sentence.content,
+        balanceChange: totalBalanceChange,
+        coinsPenalty: penalty,
+        timeExpired: true
+      }
+    });
+    
+  } catch (error) {
+    console.error('Timeout game error:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Failed to process game timeout'
     });
   }
 });

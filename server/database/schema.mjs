@@ -53,7 +53,7 @@ CREATE TABLE IF NOT EXISTS games (
   FOREIGN KEY (sentence_id) REFERENCES sentences(id)
 );
 
--- User seen sentences tracking (for avoiding repeats)
+-- User seen sentences tracking (to avoiding repeats)
 CREATE TABLE IF NOT EXISTS user_seen_sentences (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   user_id INTEGER NOT NULL,

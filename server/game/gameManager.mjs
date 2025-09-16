@@ -31,21 +31,6 @@ export async function getGame(gameId) {
   });
 }
 
-// Get sentence by ID
-export async function getSentence(sentenceId) {
-  return new Promise((resolve, reject) => {
-    const db = getDatabase();
-    db.get(
-      'SELECT id, content FROM sentences WHERE id = ?',
-      [sentenceId],
-      (err, sentence) => {
-        if (err) reject(err);
-        else resolve(sentence);
-      }
-    );
-  });
-}
-
 // Update game status and end time with balance change
 export async function updateGameStatus(gameId, status, balanceChange = 0) {
   return new Promise((resolve, reject) => {
@@ -105,11 +90,11 @@ export async function cleanupExpiredGames() {
       AND datetime(start_time, '+1 minute') < datetime('now')
     `, function(err) {
       if (err) {
-        console.error('Error cleaning up expired games:', err);
+        console.error('Error cleaning up expired game(s):', err);
         reject(err);
       } else {
         if (this.changes > 0) {
-          console.log(`Cleaned up ${this.changes} expired games`);
+          console.log(`Cleaned up ${this.changes} expired game(s)`);
         }
         resolve(this.changes);
       }
@@ -117,3 +102,68 @@ export async function cleanupExpiredGames() {
   });
 }
 
+// Get sentence by ID
+export async function getSentence(sentenceId) {
+  return new Promise((resolve, reject) => {
+    const db = getDatabase();
+    db.get(
+      'SELECT id, content FROM sentences WHERE id = ?',
+      [sentenceId],
+      (err, sentence) => {
+        if (err) reject(err);
+        else resolve(sentence);
+      }
+    );
+  });
+}
+
+// Get a random sentence for a registered user
+export async function getRandomSentenceForUser(userId) {
+  return new Promise((resolve, reject) => {
+    const db = getDatabase();
+    
+    // For logged-in users, exclude seen sentences
+    db.get(`
+      SELECT id, content FROM sentences 
+      WHERE is_guest_sentence = 0 
+      AND id NOT IN (
+        SELECT sentence_id FROM user_seen_sentences WHERE user_id = ?
+      )
+      ORDER BY RANDOM() LIMIT 1
+    `, [userId], (err, sentence) => {
+      if (err) reject(err);
+      else resolve(sentence);
+    });
+  });
+}
+
+// Get a random sentence for guest users (from database guest sentences)
+export async function getRandomGuestSentence() {
+  return new Promise((resolve, reject) => {
+    const db = getDatabase();
+    
+    // For guests, get a random guest sentence from database
+    db.get(
+      'SELECT id, content FROM sentences WHERE is_guest_sentence = 1 ORDER BY RANDOM() LIMIT 1',
+      (err, sentence) => {
+        if (err) reject(err);
+        else resolve(sentence);
+      }
+    );
+  });
+}
+
+// Mark sentence as seen by user
+export async function markSentenceAsSeen(userId, sentenceId) {
+  return new Promise((resolve, reject) => {
+    const db = getDatabase();
+    db.run(
+      'INSERT OR IGNORE INTO user_seen_sentences (user_id, sentence_id) VALUES (?, ?)',
+      [userId, sentenceId],
+      function(err) {
+        if (err) reject(err);
+        else resolve();
+      }
+    );
+  });
+}

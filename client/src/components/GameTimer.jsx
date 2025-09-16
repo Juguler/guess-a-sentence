@@ -19,8 +19,7 @@ export default function GameTimer({ gameId, onTimeUp }) {
       intervalId = setInterval(() => {
         setTimeLeft(prevTime => {
           const newTime = prevTime - 1;
-          
-          // Only state updates - no API calls in useEffect
+
           if (newTime <= 0) {
             setIsActive(false);
             setIsTimeUp(true); // Flag for parent component to handle

@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { startNewGame, getGameState, checkAuthStatus } from '../utils/api';
+import { startNewGame, getGameState, checkAuthStatus, timeoutGame } from '../utils/api';
 import GameBoard from '../components/GameBoard';
 import GameTimer from '../components/GameTimer';
 
@@ -18,7 +18,7 @@ export default function GamePage({ user, setUser }) {
     }
 
     setLoading(true);
-    setError('');// Ensures that old error messages don't persist when users try to start a new game
+    setError('');
 
     try {
       const response = await startNewGame();
@@ -43,14 +43,19 @@ export default function GamePage({ user, setUser }) {
     setCurrentGame(null);
     setGameState(null);
     
-    // Refresh user data to update coin count (async but not awaited)
-    checkAuthStatus().then(updatedUser => {
+    // Update user data to reflect coin changes
+    updateUserData();
+  };
+
+  const updateUserData = async () => {
+    try {
+      const updatedUser = await checkAuthStatus();
       if (updatedUser) {
         setUser(updatedUser);
       }
-    }).catch(error => {
-      console.error('Failed to refresh user data:', error);
-    });
+    } catch (error) {
+      console.error('Failed to update user data:', error);
+    }
   };
 
   const startNewGameAfterResults = () => {
@@ -80,7 +85,7 @@ export default function GamePage({ user, setUser }) {
               <div className="results-stats">
                 {gameResults.gameWon && (
                   <div className="win-stats">
-                    <p>🪙 Coins won: <strong>+{gameResults.coinsWon}</strong></p>
+                    <p>🪙 Coins won: <strong>+100</strong></p>
                   </div>
                 )}
                 
@@ -138,25 +143,40 @@ export default function GamePage({ user, setUser }) {
           <GameTimer 
             gameId={currentGame.id}
             onTimeUp={async () => {
-              // When timer expires, check the game state on server to get timeout result
-              const response = await getGameState(currentGame.id);
-              
-              // Extract data from server response
-              const finalSentence = response.finalSentence || response.game?.finalSentence || 'Could not retrieve sentence';
-              const balanceChange = response.balanceChange || (response.coinsSpent ? -(response.coinsSpent + 20) : -20);
-              
-              // Always end the game with standardized data
-              handleGameEnd({
-                success: true,
-                gameComplete: true,
-                gameWon: false,
-                reason: 'Time expired',
-                finalSentence,
-                timeExpired: true,
-                balanceChange,
-                coinsPenalty: Math.abs(balanceChange)
-              });
-            }}
+                // Call the timeout endpoint to properly handle game expiry
+                const response = await timeoutGame(currentGame.id);
+                
+                if (response.success && response.game) {
+                  // Update user coins from timeout penalty
+                  const updatedUser = await checkAuthStatus();
+                  if (updatedUser) {
+                    setUser(updatedUser);
+                  }
+                  
+                  // End the game with timeout data
+                  handleGameEnd({
+                    success: true,
+                    gameComplete: true,
+                    gameWon: false,
+                    finalSentence: response.game.finalSentence,
+                    balanceChange: response.game.balanceChange || 0,
+                    coinsPenalty: response.game.coinsPenalty || 0,
+                    reason: 'Time expired',
+                    timeExpired: true
+                  });
+                } else {
+                  // Fallback if timeout endpoint fails
+                  handleGameEnd({
+                    success: true,
+                    gameComplete: true,
+                    gameWon: false,
+                    finalSentence,
+                    reason: 'Time expired',
+                    timeExpired: true
+                  });
+                }
+              }
+            }
           />
           
           <GameBoard 

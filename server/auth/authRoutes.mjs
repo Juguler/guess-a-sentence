@@ -1,7 +1,8 @@
 // Authentication routes
 import express from 'express';
 import passport from 'passport';
-import { requireAuth, refreshUserData } from './middleware.mjs';
+import { requireAuth } from './middleware.mjs';
+import { getFreshUserData } from '../database/users.mjs';
 
 const router = express.Router();
 
@@ -68,7 +69,7 @@ router.get('/me', async (req, res) => {
     }
     
     // Get fresh user data in case of any change
-    const freshUser = await refreshUserData(req.user.id);
+    const freshUser = await getFreshUserData(req.user.id);
     
     if (!freshUser) {
       return res.json({ 

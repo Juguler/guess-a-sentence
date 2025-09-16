@@ -7,7 +7,6 @@ export default function GameBoard({
   gameState, 
   onGameUpdate, 
   onGameEnd, 
-  // Optional API function overrides for guest mode
   apiGuessLetter = guessLetter,
   apiGuessSentence = guessSentence, 
   apiAbandonGame = abandonGame,
@@ -78,7 +77,6 @@ export default function GameBoard({
             onGameUpdate(prev => {
               const existingRevealed = prev.revealedLetters || [];
               // Server returns newPositions as array of {pos, letter} objects
-              // Keep 'pos' to match guest mode format for consistency
               const newRevealed = response.newPositions?.map(item => ({ 
                 pos: item.pos, 
                 letter: item.letter 
@@ -122,8 +120,8 @@ export default function GameBoard({
           onGameEnd(response);
         } else {
           setMessage(response.correct ? 
-            '🎉 Correct sentence!' : 
-            '❌ Incorrect sentence, try again!'
+            'Correct sentence!' : 
+            'Incorrect sentence, try again!'
           );
         }
       }
