@@ -54,6 +54,10 @@
 - **Request Parameters**: `gameId` of the game to abandon
 - **Response Body Content**: JSON with abandonment confirmation and final sentence.
 
+**POST `/api/games/:gameId/timeout`**
+- **Request Parameters**: `gameId` of the game that has timed out (requires authentication)
+- **Response Body Content**: JSON with timeout result including final sentence, balance change, coin penalty, and timeout confirmation.
+
 **POST `/api/guest/start`**
 - **Request Parameters**: None
 - **Response Body Content**: JSON with new guest game details including `game_id` and game state.
@@ -69,6 +73,10 @@
 **POST `/api/guest/:gameId/abandon`**
 - **Request Parameters**: `gameId` of the guest game to abandon
 - **Response Body Content**: JSON with abandonment confirmation.
+
+**POST `/api/guest/:gameId/timeout`**
+- **Request Parameters**: `gameId` of the guest game that has timed out
+- **Response Body Content**: JSON with timeout result including final sentence and timeout confirmation (no coin penalty for guests).
 
 ## Database Tables
 
