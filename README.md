@@ -80,13 +80,13 @@
 
 ## Database Tables
 
-**Table `users`** - contains `id` (auto-incremental), `username` (unique), `password_hash`, `password_salt` for encrypted password, and `coins` for user balance (default 100).
+**Table `users`** - contains `id` (auto-incremental), `username` (unique), `password_hash`, `salt` for encrypted password, `coins` for user balance (default 100) and `created_at` timestamp.
 
-**Table `sentences`** - contains `id` (auto-incremental), `content` for the sentence text, and `difficulty` level.
+**Table `sentences`** - contains `id` (auto-incremental), `content` for the sentence text, `is_guest_sentence` to differentiate the logged and non logged users, and `created_at` timestamp.
 
-**Table `games`** - contains `id` (auto-incremental), `user_id` (foreign key), `sentence_id` (foreign key), `status` (active/won/lost/abandoned), `start_time`, `end_time`, `balance_change` (coins won/lost), and `created_at` timestamp.
+**Table `games`** - contains `id` (auto-incremental), `user_id` (foreign key), `sentence_id` (foreign key), `start_time`, `end_time`, `status` (active/won/lost/abandoned), `balance_change` (coins won/lost).
 
-**Table `user_sentences`** - contains the relationship between `user_id` and `sentence_id` to track which sentences each user has already seen, preventing repetition.
+**Table `user_seen_sentences`** - contains `id` (auto-incremental), the relationship between `user_id` and `sentence_id` to track which sentences each user has already seen, the `seen_at` timestamp.
 
 ## Main React Components
 
